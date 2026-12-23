@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>YOUR_ROLL_NUMBER</title>
+</head>
+<body>
+
+    <h2>Registration Form</h2>
+
+    <form id="registrationForm" novalidate>
+        <label for="fullName">Full Name:</label>
+        <input type="text" id="fullName">
+        <div id="nameError"></div><br>
+
+        <label for="email">Email:</label>
+        <input type="email" id="email">
+        <div id="emailError"></div><br>
+
+        <label for="password">Password:</label>
+        <input type="password" id="password">
+        <div id="passwordError"></div><br>
+
+        <label for="confirmPassword">Confirm Password:</label>
+        <input type="password" id="confirmPassword">
+        <div id="confirmPasswordError"></div><br>
+
+        <label for="age">Age:</label>
+        <input type="text" id="age">
+        <div id="ageError"></div><br>
+
+        <input type="checkbox" id="terms">
+        <label for="terms">I agree to terms &amp; conditions</label>
+        <div id="termsError"></div><br>
+
+        <button type="submit">Submit</button>
+        <div id="duplicateError"></div>
+        <button type="button" id="clearAllBtn" hidden>Clear All Users</button>
+    </form>
+
+    <h3>Registered Users</h3>
+    <div id="usersContainer"></div>
+
+    <script>
+        const form = document.getElementById("registrationForm");
+        const usersContainer = document.getElementById("usersContainer");
+        const duplicateError = document.getElementById("duplicateError");
+        const clearAllBtn = document.getElementById("clearAllBtn");
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem("users")) || [];
+        }
+
+        function renderUsers() {
+            const users = getUsers();
+
+            if (users.length === 0) {
+                usersContainer.innerHTML = "<p>No users registered yet.</p>";
+                return;
+            }
+
+            let rows = "";
+            users.forEach((user, index) => {
+                rows += `<tr><td>${index + 1}</td><td>${user.name}</td><td>${user.email}</td><td>${user.age}</td></tr>`;
+            });
+
+            usersContainer.innerHTML = `
+                <table border="1">
+                    <thead>
+                        <tr><th>S.N.</th><th>Name</th><th>Email</th><th>Age</th></tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+        }
+
+        renderUsers();
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const fullName = document.getElementById("fullName").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const confirmPassword = document.getElementById("confirmPassword").value;
+            const ageValue = document.getElementById("age").value.trim();
+            const termsChecked = document.getElementById("terms").checked;
+
+            document.getElementById("nameError").textContent = "";
+            document.getElementById("emailError").textContent = "";
+            document.getElementById("passwordError").textContent = "";
+            document.getElementById("confirmPasswordError").textContent = "";
+            document.getElementById("ageError").textContent = "";
+            document.getElementById("termsError").textContent = "";
+            duplicateError.textContent = "";
+            clearAllBtn.hidden = true;
+
+            let isValid = true;
+
+            if (fullName === "") {
+                document.getElementById("nameError").textContent = "Full Name is required.";
+                isValid = false;
+            } else if (fullName.length < 3) {
+                document.getElementById("nameError").textContent = "Name must be at least 3 characters.";
+                isValid = false;
+            }
+
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (email === "") {
+                document.getElementById("emailError").textContent = "Email is required.";
+                isValid = false;
+            } else if (!emailPattern.test(email)) {
+                document.getElementById("emailError").textContent = "Please enter a valid email address.";
+                isValid = false;
+            }
+
+            if (password === "") {
+                document.getElementById("passwordError").textContent = "Password is required.";
+                isValid = false;
+            } else if (password.length < 6) {
+                document.getElementById("passwordError").textContent = "Password must be at least 6 characters.";
+                isValid = false;
+            }
+
+            if (confirmPassword === "") {
+                document.getElementById("confirmPasswordError").textContent = "Please confirm your password.";
+                isValid = false;
+            } else if (confirmPassword !== password) {
+                document.getElementById("confirmPasswordError").textContent = "Passwords do not match.";
+                isValid = false;
+            }
+
+            const agePattern = /^\d+$/;
+            const age = Number(ageValue);
+            if (ageValue === "") {
+                document.getElementById("ageError").textContent = "Age is required.";
+                isValid = false;
+            } else if (!agePattern.test(ageValue)) {
+                document.getElementById("ageError").textContent = "Age must be a valid number (no text allowed).";
+                isValid = false;
+            } else if (age < 18) {
+                document.getElementById("ageError").textContent = "Age must be 18 or above.";
+                isValid = false;
+            }
+
+            if (!termsChecked) {
+                document.getElementById("termsError").textContent = "You must agree to the terms & conditions.";
+                isValid = false;
+            }
+
+            if (!isValid) return;
+
+            const users = getUsers();
+            const alreadyExists = users.some(
+                (user) => user.email.toLowerCase() === email.toLowerCase()
+            );
+
+            if (alreadyExists) {
+                duplicateError.textContent = "User already registered!";
+                clearAllBtn.hidden = false;
+                return;
+            }
+
+            users.push({ name: fullName, email: email, age: age });
+            localStorage.setItem("users", JSON.stringify(users));
+
+            alert("Registration successful!");
+            form.reset();
+            renderUsers();
+        });
+
+        clearAllBtn.addEventListener("click", function () {
+            localStorage.removeItem("users");
+            duplicateError.textContent = "";
+            clearAllBtn.hidden = true;
+            renderUsers();
+        });
+    </script>
+
+</body>
+</html>
